@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar no Rootine IA</title>
+<style>
+  :root { color-scheme: light dark; font: 17px/1.45 system-ui, sans-serif; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; box-sizing: border-box; }
+  form { width: min(20rem, 100%); }
+  h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+  label { display: block; margin: 1.25rem 0 .35rem; }
+  input, button { box-sizing: border-box; width: 100%; height: 3.2rem; font: inherit; border-radius: 8px; }
+  input { padding: 0 .8rem; border: 1px solid #8a8a86; font-size: 1.6rem; letter-spacing: .3em; text-align: center; }
+  button { margin-top: .8rem; border: 0; color: #fff; background: #1b6ac0; font-weight: 600; }
+  #erro { min-height: 1.5em; font-weight: 600; }
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>Rootine IA</h1>
+  <p>No computador, abra o Rootine IA e clique em <strong>Usar no celular</strong>. Digite aqui o código que aparecer.</p>
+  <label for="codigo">Código de 6 números</label>
+  <input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus>
+  <button>Entrar</button>
+  <p id="erro" role="alert"></p>
+</form>
+<script>
+document.getElementById('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const erro = document.getElementById('erro');
+  erro.textContent = '';
+  try {
+    const r = await fetch('/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ codigo: document.getElementById('codigo').value }) });
+    if (r.ok) { location.reload(); return; }
+    erro.textContent = (await r.json()).erro;
+  } catch { erro.textContent = 'O computador não respondeu. Veja se o Rootine IA está aberto nele.'; }
+});
+</script>
+</body>
+</html>

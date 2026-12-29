@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# o atalho do Windows precisa das linhas no formato dele
+*.cmd text eol=crlf

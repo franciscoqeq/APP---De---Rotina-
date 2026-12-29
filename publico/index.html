@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rootine IA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231b6ac0'/%3E%3Cpath d='M4 8.5l2.7 2.7L12 5.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || 'claro';</script>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="lateral" aria-label="Calendário, metas e rotinas">
+    <p class="nome-app">Rootine IA</p>
+    <section class="mini" id="calendario" aria-label="Calendário">
+      <div class="mini-topo">
+        <select id="mes" aria-label="Mês"></select>
+        <input id="ano" aria-label="Ano" inputmode="numeric" maxlength="4" autocomplete="off">
+        <button type="button" class="icone" id="mes-antes" aria-label="Mês anterior">‹</button>
+        <button type="button" class="icone" id="mes-depois" aria-label="Próximo mês">›</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th scope="col" abbr="domingo">dom</th><th scope="col" abbr="segunda">seg</th>
+          <th scope="col" abbr="terça">ter</th><th scope="col" abbr="quarta">qua</th>
+          <th scope="col" abbr="quinta">qui</th><th scope="col" abbr="sexta">sex</th>
+          <th scope="col" abbr="sábado">sáb</th>
+        </tr></thead>
+        <tbody id="dias"></tbody>
+      </table>
+      <p class="nota legenda"><span class="ponto"></span> tem tarefa pendente</p>
+    </section>
+
+    <div class="listas">
+      <section aria-labelledby="titulo-metas">
+        <div class="cabeca">
+          <h2 id="titulo-metas">Metas</h2>
+          <button type="button" class="icone" id="abrir-meta" aria-label="Nova meta" title="Nova meta">+</button>
+        </div>
+        <ul id="lista-metas"></ul>
+        <p class="nota" id="sem-metas" hidden>Nenhuma meta ainda. Use o + para criar.</p>
+      </section>
+
+      <section aria-labelledby="titulo-semana">
+        <div class="cabeca">
+          <h2 id="titulo-semana">O que se repete</h2>
+          <button type="button" class="icone" id="abrir-rotina" aria-label="Nova rotina" title="Nova rotina">+</button>
+        </div>
+        <ul id="rotinas"></ul>
+        <p class="nota" id="sem-rotinas" hidden>Nenhuma rotina ainda. Use o + para criar.</p>
+        <button type="button" class="botao-leve largo" id="gerar" hidden>Gerar tarefas de hoje</button>
+        <p class="nota" id="gerar-resposta" role="status"></p>
+      </section>
+    </div>
+
+    <div class="ferramentas">
+      <button type="button" class="botao-leve" id="tema">Modo escuro</button>
+      <button type="button" class="botao-leve" id="tela-cheia" hidden>Tela cheia</button>
+      <button type="button" class="botao-leve" id="abrir-celular" hidden>Usar no celular</button>
+    </div>
+  </aside>
+
+  <main class="centro" id="centro">
+    <header class="barra">
+      <h1 id="titulo-periodo"></h1>
+      <div class="comandos">
+        <button type="button" class="botao-leve" id="voltar-hoje">Hoje</button>
+        <button type="button" class="icone" id="antes" aria-label="Voltar">‹</button>
+        <button type="button" class="icone" id="depois" aria-label="Avançar">›</button>
+      </div>
+    </header>
+    <div class="abas">
+      <button type="button" data-modo="grade" aria-pressed="true">Calendário</button>
+      <button type="button" data-modo="lista" aria-pressed="false">Lista</button>
+      <button type="button" data-modo="semana" aria-pressed="false">Minha semana</button>
+      <select id="visao" aria-label="Quantos dias mostrar">
+        <option value="7">Semana</option>
+        <option value="3">3 dias</option>
+        <option value="1">Dia</option>
+      </select>
+      <button type="button" class="botao" id="nova-rapida">Nova</button>
+    </div>
+    <p class="aviso" id="aviso" role="alert" hidden></p>
+    <div class="grade" id="grade" tabindex="0" role="region" aria-label="Dias e horas">
+      <div class="grade-topo" id="grade-topo"></div>
+      <div class="grade-corpo" id="grade-corpo"></div>
+    </div>
+    <div class="tabela" id="tabela" hidden>
+      <div class="filtros">
+        <input id="busca" type="search" placeholder="Buscar nesta semana" aria-label="Buscar nesta semana">
+        <select id="filtro-situacao" aria-label="Filtrar por situação">
+          <option value="">Toda situação</option><option value="pendente">Pendentes</option><option value="feita">Feitas</option>
+        </select>
+        <select id="filtro-importancia" aria-label="Filtrar por importância">
+          <option value="">Toda importância</option><option value="2">Muito importante</option><option value="1">Importante</option><option value="0">Normal</option>
+        </select>
+        <select id="ordem" aria-label="Ordem da lista">
+          <option value="dia">Por dia e hora</option><option value="importancia">Mais importantes antes</option>
+        </select>
+      </div>
+      <table>
+        <thead><tr>
+          <th scope="col">Tarefa</th><th scope="col">Situação</th><th scope="col">Dia</th>
+          <th scope="col">Hora</th><th scope="col">Importância</th><th scope="col">Meta</th>
+        </tr></thead>
+        <tbody id="tabela-linhas"></tbody>
+      </table>
+      <button type="button" class="linha-nova" id="nova-na-lista">+ Nova tarefa</button>
+      <p class="nota tabela-conta" id="tabela-conta"></p>
+    </div>
+    <div class="minha-semana" id="minha-semana" hidden>
+      <p class="nota" id="qual-semana"></p>
+      <section aria-labelledby="titulo-compromisso">
+        <div class="cabeca"><h2 id="titulo-compromisso">Compromissos da semana</h2><span class="nota" id="conta-compromisso"></span></div>
+        <form data-tipo="compromisso" autocomplete="off">
+          <input id="novo-compromisso" maxlength="200" required aria-label="Novo compromisso, sem dia" placeholder="Novo compromisso, sem dia">
+          <button type="submit" class="botao">Anotar</button>
+        </form>
+        <ul id="lista-compromisso"></ul>
+      </section>
+      <section aria-labelledby="titulo-meta">
+        <div class="cabeca"><h2 id="titulo-meta">Metas da semana</h2><span class="nota" id="conta-meta"></span></div>
+        <form data-tipo="meta" autocomplete="off">
+          <input id="nova-meta-semana" maxlength="200" required aria-label="Nova meta desta semana" placeholder="Nova meta desta semana">
+          <button type="submit" class="botao">Anotar</button>
+        </form>
+        <ul id="lista-meta"></ul>
+      </section>
+    </div>
+  </main>
+
+  <aside class="dia-lado" aria-labelledby="dia-semana">
+    <div class="dia-topo">
+      <div>
+        <h2 id="dia-semana"></h2>
+        <p class="nota" id="dia-data"></p>
+      </div>
+      <p class="conta" id="conta"></p>
+    </div>
+
+    <form class="nova" id="nova" autocomplete="off">
+      <label for="nova-texto" id="nova-rotulo">Nova tarefa</label>
+      <input id="nova-texto" maxlength="200" required>
+      <div class="nova-linha">
+        <span class="hora-campo" role="group" aria-label="Hora, opcional">
+          <select id="nova-hora-h" aria-label="Hora"></select><span aria-hidden="true">:</span><select id="nova-hora-m" aria-label="Minuto"></select>
+        </span>
+        <select id="nova-importancia" aria-label="Importância"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option></select>
+        <select id="nova-meta" aria-label="Meta, opcional" hidden></select>
+        <button type="submit" class="botao">Anotar</button>
+      </div>
+      <div class="cores" id="nova-cor" role="radiogroup" aria-label="Cor"></div>
+      <p class="nota">A hora é opcional.</p>
+    </form>
+
+    <p class="nota vazio" id="vazio" hidden>Nenhuma tarefa neste dia. Escreva acima ou clique em um horário do calendário.</p>
+    <section id="bloco-pendentes" aria-labelledby="t-pendentes" hidden><h3 id="t-pendentes">Pendentes</h3><ol id="com-hora"></ol></section>
+    <section id="bloco-sem-hora" aria-labelledby="t-sem-hora" hidden><h3 id="t-sem-hora">Sem horário</h3><ol id="sem-hora"></ol></section>
+    <section id="bloco-feitas" aria-labelledby="t-feitas" hidden><h3 id="t-feitas">Feitas</h3><ol id="feitas"></ol></section>
+
+    <section class="lembrete-info" aria-labelledby="titulo-lembrete">
+      <h3 id="titulo-lembrete">Lembrete</h3>
+      <p class="nota">Avisa no minuto da tarefa, só com esta página aberta. Com a página fechada, o navegador fechado ou o computador dormindo, nada avisa.</p>
+      <p class="nota" id="lembrete-estado"></p>
+      <button type="button" class="botao-leve" id="lembrete-pedir" hidden>Usar o aviso do navegador</button>
+    </section>
+  </aside>
+</div>
+
+<div id="lembretes" role="alert"></div>
+<p class="so-leitor" id="fala" aria-live="polite"></p>
+
+<dialog id="dialogo-meta" aria-labelledby="dialogo-meta-titulo">
+  <form id="form-meta" autocomplete="off">
+    <h2 id="dialogo-meta-titulo">Nova meta</h2>
+    <label for="meta-nome">Nome</label>
+    <input id="meta-nome" maxlength="200" required>
+    <label for="meta-prazo">Prazo (opcional)</label>
+    <input id="meta-prazo" type="date" min="0001-01-01" max="9999-12-31">
+    <p class="nota">A meta só fica concluída quando você marca.</p>
+    <p class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="button" class="botao-leve" data-fechar>Cancelar</button>
+      <button type="submit" class="botao">Criar meta</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialogo-rotina" aria-labelledby="rotina-rotulo">
+  <form id="form-rotina" autocomplete="off">
+    <h2 id="rotina-rotulo">Nova rotina</h2>
+    <label for="rotina-texto">O que se repete</label>
+    <input id="rotina-texto" maxlength="200" required>
+    <div class="lado-a-lado">
+      <div>
+        <span class="rotulo" id="rotina-hora-rotulo">Hora</span>
+        <span class="hora-campo" role="group" aria-labelledby="rotina-hora-rotulo">
+          <select id="rotina-hora-h" aria-label="Hora" required></select><span aria-hidden="true">:</span><select id="rotina-hora-m" aria-label="Minuto"></select>
+        </span>
+      </div>
+      <div>
+        <label for="rotina-duracao">Minutos (opcional)</label>
+        <input id="rotina-duracao" type="number" min="1" max="1440" step="1">
+      </div>
+    </div>
+    <fieldset id="rotina-dias"><legend>Vale em</legend><div class="sete" id="rotina-sete"></div></fieldset>
+    <p class="nota" id="rotina-nota" hidden>Vale para as próximas tarefas geradas. As que já estão em um dia ficam como estão.</p>
+    <p class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="button" class="botao-leve" data-fechar>Cancelar</button>
+      <button type="submit" class="botao" id="rotina-gravar">Criar rotina</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="escolha-meta" aria-labelledby="escolha-titulo">
+  <form id="form-escolha">
+    <h2 id="escolha-titulo"></h2>
+    <div>
+      <label for="escolha-importancia">Importância</label>
+      <select id="escolha-importancia"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option></select>
+    </div>
+    <div>
+      <span class="rotulo" id="escolha-cor-rotulo">Cor</span>
+      <div class="cores" id="escolha-cor" role="radiogroup" aria-labelledby="escolha-cor-rotulo"></div>
+    </div>
+    <div id="escolha-duracao-campo">
+      <label for="escolha-duracao">Duração em minutos (opcional)</label>
+      <input id="escolha-duracao" type="number" min="1" max="1440" step="1">
+    </div>
+    <div id="escolha-campo">
+      <label for="escolha-select">Meta</label>
+      <select id="escolha-select"></select>
+    </div>
+    <p class="nota" id="escolha-vazia">Para ligar a uma meta, crie uma no + ao lado de Metas.</p>
+    <p class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="button" class="botao-leve" data-fechar>Cancelar</button>
+      <button type="submit" class="botao" id="escolha-sim">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialogo-celular" aria-labelledby="celular-titulo">
+  <h2 id="celular-titulo">Usar no celular</h2>
+  <div id="celular-desligado">
+    <p>O celular abre o mesmo Rootine IA, na rede da sua casa. Este computador precisa estar ligado, com o Rootine IA aberto.</p>
+    <p class="nota">O Windows pode perguntar se permite o Node.js na rede. Permita só em redes privadas.</p>
+  </div>
+  <div id="celular-ligado" hidden>
+    <ol class="passos">
+      <li>Conecte o celular no Wi-Fi da sua casa, o mesmo roteador deste computador.</li>
+      <li>No navegador do celular, digite este endereço:<strong id="celular-endereco"></strong></li>
+      <li>Digite o código:<strong id="celular-codigo"></strong></li>
+    </ol>
+    <p class="nota">O código vale 10 minutos e serve para um celular. Depois ele fica lembrado.</p>
+    <p id="celular-aparelhos" role="status"></p>
+  </div>
+  <p class="erro" role="alert"></p>
+  <div class="acoes">
+    <button type="button" class="botao-leve" id="celular-esquecer" hidden>Desconectar celulares</button>
+    <button type="button" class="botao-leve" id="celular-desligar" hidden>Desligar acesso</button>
+    <button type="button" class="botao-leve" data-fechar>Fechar</button>
+    <button type="button" class="botao" id="celular-ligar">Ligar acesso</button>
+    <button type="button" class="botao" id="celular-novo" hidden>Novo código</button>
+  </div>
+</dialog>
+
+<dialog id="confirma" aria-labelledby="confirma-titulo" aria-describedby="confirma-texto">
+  <form id="form-confirma">
+    <h2 id="confirma-titulo"></h2>
+    <p id="confirma-texto"></p>
+    <div class="acoes">
+      <button type="button" class="botao-leve" id="confirma-nao" autofocus>Manter</button>
+      <button type="submit" class="botao" id="confirma-sim">Apagar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+<script src="calendario.js"></script>
+<script src="grade.js"></script>
+<script src="semana.js"></script>
+<script src="metas.js"></script>
+<script src="lembrete.js"></script>
+<script src="minha-semana.js"></script>
+<script src="celular.js"></script>
+</body>
+</html>

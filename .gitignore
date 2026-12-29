@@ -1,0 +1,9 @@
+# anotações pessoais, cópias e celulares conectados
+dados/
+*.db
+
+.claude/
+node_modules/
+
+# pacote compactado
+*.zip
