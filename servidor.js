@@ -101,6 +101,8 @@ function criarServidor(banco, { celular = null, rede = null, endereco = null } =
       }
       if (rota === 'GET /api/semana') return responder(200, banco.daSemana(url.searchParams.get('data')));
       if (rota === 'POST /api/semana') return responder(201, banco.criarDaSemana(await lerCorpo(req)));
+      if (rota === 'GET /api/ano') return responder(200, banco.doAno(url.searchParams.get('ano')));
+      if (rota === 'POST /api/ano') return responder(201, banco.criarDoAno(await lerCorpo(req)));
       if (rota === 'GET /api/mes') return responder(200, banco.mes(url.searchParams.get('mes')));
       if (rota === 'GET /api/rotinas') return responder(200, banco.rotinas());
       if (rota === 'POST /api/rotinas') return responder(201, banco.criarRotina(await lerCorpo(req)));
@@ -121,6 +123,19 @@ function criarServidor(banco, { celular = null, rede = null, endereco = null } =
         return responder(200, banco.marcarDaSemana(Number(daSemana[1]), (await lerCorpo(req)).feita));
       }
       if (daSemana && req.method === 'DELETE') { banco.apagarDaSemana(Number(daSemana[1])); return responder(200, {}); }
+
+      const frase = /^\/api\/(semana|ano)\/(\d+)\/detalhes$/.exec(url.pathname);
+      if (frase && req.method === 'PUT') {
+        const corpo = await lerCorpo(req);
+        const id = Number(frase[2]);
+        return responder(200, frase[1] === 'ano' ? banco.detalharDoAno(id, corpo) : banco.detalharDaSemana(id, corpo));
+      }
+
+      const doAno = /^\/api\/ano\/(\d+)$/.exec(url.pathname);
+      if (doAno && req.method === 'PUT') {
+        return responder(200, banco.marcarDoAno(Number(doAno[1]), (await lerCorpo(req)).feita));
+      }
+      if (doAno && req.method === 'DELETE') { banco.apagarDoAno(Number(doAno[1])); return responder(200, {}); }
 
       const umaMeta = /^\/api\/metas\/(\d+)\/situacao$/.exec(url.pathname);
       if (umaMeta && req.method === 'PUT') {

@@ -16,7 +16,7 @@ test('a tarefa nasce normal, aceita importância e recusa valor estranho', () =>
   const t = b.criarTarefa({ data: HOJE, texto: 'b', importancia: '2' });
   assert.equal(t.importancia, 2);
   assert.equal(b.periodo(HOJE, HOJE).tarefas.find((x) => x.id === t.id).importancia, 2);
-  for (const ruim of [3, -1, 1.5, 'alta']) assert.throws(() => b.criarTarefa({ data: HOJE, texto: 'x', importancia: ruim }), /Escolha/);
+  for (const ruim of [4, -1, 1.5, 'alta']) assert.throws(() => b.criarTarefa({ data: HOJE, texto: 'x', importancia: ruim }), /Escolha/);
 });
 
 test('mudar a importância não mexe no check nem na meta', () => {
@@ -37,7 +37,7 @@ test('caderno antigo ganha a importância sem perder nada', () => {
   b.fechar();
   const cru = new DatabaseSync(arquivo); // volta para o formato anterior
   cru.exec(`ALTER TABLE tarefa DROP COLUMN importancia; ALTER TABLE tarefa DROP COLUMN duracao_min;
-    ALTER TABLE tarefa DROP COLUMN cor; DROP TABLE da_semana; PRAGMA user_version = 1`);
+    ALTER TABLE tarefa DROP COLUMN cor; DROP TABLE da_semana; DROP TABLE do_ano; PRAGMA user_version = 1`);
   cru.close();
   b = abrirBanco(arquivo);
   const [t] = b.dia(HOJE).tarefas;

@@ -16,6 +16,7 @@ const IMPORTANCIAS = [
   { nome: 'Normal', marca: '', cor: null },
   { nome: 'Importante', marca: '!', cor: '#1f74d1' },
   { nome: 'Muito importante', marca: '!!', cor: '#d13b3b' },
+  { nome: 'Urgente', marca: '!!!', cor: '#d9730d' },
 ];
 
 const corDaMeta = (id) => (id === null ? 'var(--suave)' : CORES[(id - 1) % CORES.length]);
@@ -40,8 +41,8 @@ function visaoPelaLargura() {
   if (largura >= 680) return 7;
   return largura >= 340 ? 3 : 1;
 }
-let modo = ['lista', 'semana'].includes(localStorage.getItem('modo')) ? localStorage.getItem('modo') : 'grade';
-// Lista e Minha semana são sempre da semana inteira.
+let modo = ['lista', 'semana', 'ano'].includes(localStorage.getItem('modo')) ? localStorage.getItem('modo') : 'grade';
+// Fora do calendário, o período é sempre a semana inteira.
 const visao = () => (modo === 'grade' ? visaoEscolhida ?? visaoPelaLargura() : 7);
 
 // Primeiro dia à mostra para que `data` apareça.
@@ -271,6 +272,7 @@ function desenharCentro() {
   $('grade').hidden = modo !== 'grade';
   $('tabela').hidden = modo !== 'lista';
   $('minha-semana').hidden = modo !== 'semana';
+  $('metas-do-ano').hidden = modo !== 'ano';
   $('visao').hidden = modo !== 'grade';
   for (const b of document.querySelectorAll('[data-modo]')) b.setAttribute('aria-pressed', String(b.dataset.modo === modo));
   if (modo === 'lista') desenharLista(periodo);
@@ -292,7 +294,7 @@ for (const id of ['filtro-situacao', 'filtro-importancia', 'ordem']) {
   $(id).addEventListener('change', () => desenharLista(periodo));
 }
 for (const id of ['nova-rapida', 'nova-na-lista']) {
-  $(id).addEventListener('click', () => (modo === 'semana' ? $('novo-compromisso') : $('nova-texto')).focus());
+  $(id).addEventListener('click', () => $({ semana: 'novo-compromisso', ano: 'nova-meta-ano' }[modo] ?? 'nova-texto').focus());
 }
 
 
@@ -306,6 +308,13 @@ $('visao').addEventListener('change', () => tentar(async () => {
 
 const passar = (n) => tentar(async () => {
   if (!diaPedido) return;
+  if (modo === 'ano') { // aqui as setas passam o ano
+    const [ano, mes, dia] = diaPedido.split('-').map(Number);
+    if (ano + n < ANO_MIN || ano + n > ANO_MAX) return;
+    const ultimo = dataUTC(ano + n, mes, 0).getUTCDate(); // 29 de fevereiro vira 28
+    await irPara(escreverData(ano + n, mes - 1, Math.min(dia, ultimo)));
+    return;
+  }
   const passo = n * visao();
   await irPara(somarDias(diaPedido, passo), somarDias(inicioPedido, passo));
 });

@@ -148,7 +148,7 @@ function desenharDia() {
   const tarefas = periodo.filter((t) => t.data === data);
   const pendentes = tarefas.filter((t) => t.situacao === 'pendente');
 
-  $('titulo-periodo').textContent = maiuscula(formatar(data, { month: 'long', year: 'numeric' }).replace(' de ', ' '));
+  $('titulo-periodo').textContent = modo === 'ano' ? Number(data.slice(0, 4)) : maiuscula(formatar(data, { month: 'long', year: 'numeric' }).replace(' de ', ' '));
   $('dia-semana').textContent = maiuscula(formatar(data, { weekday: 'long' })) + (ehHoje ? ', hoje' : '');
   $('dia-data').textContent = formatar(data, { day: 'numeric', month: 'long', year: 'numeric' });
   $('conta').replaceChildren(el('strong', { textContent: contar(tarefas) }), ' feitas');
@@ -190,6 +190,7 @@ async function abrirDia(data, inicio = inicioPara(data, inicioAberto)) {
   desenharDia();
   desenharCentro();
   if (modo === 'semana') await atualizarMinhaSemana();
+  if (modo === 'ano') await atualizarMetasDoAno();
   mostrarVisao();
   if (primeiraVez) rolarParaAgora();
   return true;

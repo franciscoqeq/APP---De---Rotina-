@@ -1,4 +1,4 @@
-// Banco do Rootine IA. Quatro tabelas: rotina, tarefa, meta e da_semana.
+// Banco do Rootine IA. Cinco tabelas: rotina, tarefa, meta, da_semana e do_ano.
 // O que foi marcado fica na própria tarefa (situacao e feita_em).
 // Nenhum dia é gravado: a data só existe na tarefa que alguém escreveu.
 'use strict';
@@ -161,6 +161,32 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
       db.exec('PRAGMA user_version = 3');
     });
   }
+  // versão 4 = metas do ano, nível urgente (3), e cor e importância também nas frases
+  // da semana e do ano
+  if (versao() === 3) {
+    emTransacao(() => {
+      db.exec(`CREATE TABLE do_ano (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        ano      INTEGER NOT NULL CHECK (ano BETWEEN 1 AND 9999),
+        texto    TEXT NOT NULL CHECK (length(trim(texto)) > 0),
+        feita_em TEXT
+      )`);
+      db.exec('CREATE INDEX do_ano_por_ano ON do_ano (ano)');
+      const NIVEL = 'INTEGER NOT NULL DEFAULT 0 CHECK (nivel IN (0, 1, 2, 3))';
+      const COR = `TEXT CHECK (cor IS NULL OR cor IN (${CORES.map((c) => `'${c}'`)}))`;
+      // troca a coluna antiga, que só aceitava até 2, levando os valores
+      db.exec(`ALTER TABLE tarefa ADD COLUMN nivel ${NIVEL};
+               UPDATE tarefa SET nivel = importancia;
+               ALTER TABLE tarefa DROP COLUMN importancia;
+               ALTER TABLE tarefa RENAME COLUMN nivel TO importancia`);
+      for (const tabela of ['da_semana', 'do_ano']) {
+        db.exec(`ALTER TABLE ${tabela} ADD COLUMN nivel ${NIVEL};
+                 ALTER TABLE ${tabela} RENAME COLUMN nivel TO importancia;
+                 ALTER TABLE ${tabela} ADD COLUMN cor ${COR}`);
+      }
+      db.exec('PRAGMA user_version = 4');
+    });
+  }
 
   const buscar = (id) => {
     const t = db.prepare('SELECT * FROM tarefa WHERE id = ?').get(id);
@@ -186,8 +212,8 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
 
   function validarImportancia(n) {
     if (n === undefined || n === null || n === '') return 0;
-    if ([0, 1, 2].includes(Number(n))) return Number(n);
-    throw new ErroDeUso('Escolha normal, importante ou muito importante.');
+    if ([0, 1, 2, 3].includes(Number(n))) return Number(n);
+    throw new ErroDeUso('Escolha normal, importante, muito importante ou urgente.');
   }
 
   function validarCor(cor) {
@@ -200,6 +226,16 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
     d.setUTCDate(d.getUTCDate() - d.getUTCDay());
     return validarData(d.toISOString().slice(0, 10));
   }
+  function validarAno(ano) {
+    const n = Number(ano);
+    if (Number.isInteger(n) && n >= 1 && n <= 9999) return n;
+    throw new ErroDeUso('Escreva um ano de 1 a 9999.');
+  }
+  const buscarDoAno = (id) => {
+    const i = db.prepare('SELECT * FROM do_ano WHERE id = ?').get(id);
+    if (!i) throw new ErroDeUso('Essa meta não existe mais.');
+    return i;
+  };
   const buscarDaSemana = (id) => {
     const i = db.prepare('SELECT * FROM da_semana WHERE id = ?').get(id);
     if (!i) throw new ErroDeUso('Esse item não existe mais.');
@@ -224,7 +260,8 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
     // Uma cópia por dia, refeita enquanto o dia corre. Guarda as 30 mais novas.
     guardarCopia(pasta, manter = 30) {
       const temAlgo = db.prepare(`SELECT EXISTS (SELECT 1 FROM tarefa) OR EXISTS (SELECT 1 FROM rotina)
-                                  OR EXISTS (SELECT 1 FROM meta) OR EXISTS (SELECT 1 FROM da_semana) AS v`).get().v;
+                                  OR EXISTS (SELECT 1 FROM meta) OR EXISTS (SELECT 1 FROM da_semana)
+                                  OR EXISTS (SELECT 1 FROM do_ano) AS v`).get().v;
       if (!temAlgo) return null;
       fs.mkdirSync(pasta, { recursive: true });
       const destino = path.join(pasta, `rotina-${dataLocal(agora())}.db`);
@@ -371,16 +408,47 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
       return buscar(id);
     },
 
+    // Metas do ano: só o texto, o ano e o check.
+    doAno(ano) {
+      const n = validarAno(ano);
+      return { ano: n, itens: db.prepare('SELECT id, texto, feita_em, importancia, cor FROM do_ano WHERE ano = ? ORDER BY id').all(n) };
+    },
+    criarDoAno({ ano, texto, importancia, cor }) {
+      const r = db.prepare('INSERT INTO do_ano (ano, texto, importancia, cor) VALUES (?, ?, ?, ?)')
+        .run(validarAno(ano), validarTexto(texto, 'meta'), validarImportancia(importancia), validarCor(cor));
+      return buscarDoAno(Number(r.lastInsertRowid));
+    },
+    marcarDoAno(id, feita) {
+      if (typeof feita !== 'boolean') throw new ErroDeUso('Diga se está feita ou não.');
+      buscarDoAno(id);
+      if (feita) {
+        db.prepare('UPDATE do_ano SET feita_em = ? WHERE id = ? AND feita_em IS NULL').run(momentoLocal(agora()), id);
+      } else {
+        db.prepare('UPDATE do_ano SET feita_em = NULL WHERE id = ?').run(id);
+      }
+      return buscarDoAno(id);
+    },
+    detalharDoAno(id, { importancia, cor }) {
+      buscarDoAno(id);
+      db.prepare('UPDATE do_ano SET importancia = ?, cor = ? WHERE id = ?')
+        .run(validarImportancia(importancia), validarCor(cor), id);
+      return buscarDoAno(id);
+    },
+    apagarDoAno(id) {
+      buscarDoAno(id);
+      db.prepare('DELETE FROM do_ano WHERE id = ?').run(id);
+    },
+
     // Compromissos e metas da semana: não têm dia nem hora.
     daSemana(data) {
       const semana = domingoDe(data);
       return { semana, itens: db.prepare(
-        'SELECT id, tipo, texto, feita_em FROM da_semana WHERE semana = ? ORDER BY id').all(semana) };
+        'SELECT id, tipo, texto, feita_em, importancia, cor FROM da_semana WHERE semana = ? ORDER BY id').all(semana) };
     },
-    criarDaSemana({ data, tipo, texto }) {
+    criarDaSemana({ data, tipo, texto, importancia, cor }) {
       if (!['compromisso', 'meta'].includes(tipo)) throw new ErroDeUso('Escolha compromisso ou meta.');
-      const r = db.prepare('INSERT INTO da_semana (semana, tipo, texto) VALUES (?, ?, ?)')
-        .run(domingoDe(data), tipo, validarTexto(texto, 'frase'));
+      const r = db.prepare('INSERT INTO da_semana (semana, tipo, texto, importancia, cor) VALUES (?, ?, ?, ?, ?)')
+        .run(domingoDe(data), tipo, validarTexto(texto, 'frase'), validarImportancia(importancia), validarCor(cor));
       return buscarDaSemana(Number(r.lastInsertRowid));
     },
     marcarDaSemana(id, feita) {
@@ -391,6 +459,12 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
       } else {
         db.prepare('UPDATE da_semana SET feita_em = NULL WHERE id = ?').run(id);
       }
+      return buscarDaSemana(id);
+    },
+    detalharDaSemana(id, { importancia, cor }) {
+      buscarDaSemana(id);
+      db.prepare('UPDATE da_semana SET importancia = ?, cor = ? WHERE id = ?')
+        .run(validarImportancia(importancia), validarCor(cor), id);
       return buscarDaSemana(id);
     },
     apagarDaSemana(id) {

@@ -74,6 +74,7 @@
       <button type="button" data-modo="grade" aria-pressed="true">Calendário</button>
       <button type="button" data-modo="lista" aria-pressed="false">Lista</button>
       <button type="button" data-modo="semana" aria-pressed="false">Minha semana</button>
+      <button type="button" data-modo="ano" aria-pressed="false">Metas do ano</button>
       <select id="visao" aria-label="Quantos dias mostrar">
         <option value="7">Semana</option>
         <option value="3">3 dias</option>
@@ -93,7 +94,7 @@
           <option value="">Toda situação</option><option value="pendente">Pendentes</option><option value="feita">Feitas</option>
         </select>
         <select id="filtro-importancia" aria-label="Filtrar por importância">
-          <option value="">Toda importância</option><option value="2">Muito importante</option><option value="1">Importante</option><option value="0">Normal</option>
+          <option value="">Toda importância</option><option value="3">Urgente</option><option value="2">Muito importante</option><option value="1">Importante</option><option value="0">Normal</option>
         </select>
         <select id="ordem" aria-label="Ordem da lista">
           <option value="dia">Por dia e hora</option><option value="importancia">Mais importantes antes</option>
@@ -109,6 +110,21 @@
       <button type="button" class="linha-nova" id="nova-na-lista">+ Nova tarefa</button>
       <p class="nota tabela-conta" id="tabela-conta"></p>
     </div>
+    <div class="minha-semana so-uma" id="metas-do-ano" hidden>
+      <section aria-labelledby="titulo-ano">
+        <div class="cabeca"><h2 id="titulo-ano">Metas do ano</h2><span class="nota" id="conta-ano"></span></div>
+        <form id="form-ano" autocomplete="off">
+          <input id="nova-meta-ano" maxlength="200" required aria-label="Nova meta do ano" placeholder="Nova meta do ano">
+          <button type="submit" class="botao">Anotar</button>
+          <div class="frase-opcoes">
+            <select id="importancia-ano" aria-label="Importância"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option><option value="3">Urgente</option></select>
+            <div class="cores" id="cor-ano" role="radiogroup" aria-label="Cor"></div>
+          </div>
+        </form>
+        <ul id="lista-ano"></ul>
+        <p class="nota" id="sem-ano" hidden>Nenhuma meta neste ano ainda. As setas lá em cima passam de um ano para o outro.</p>
+      </section>
+    </div>
     <div class="minha-semana" id="minha-semana" hidden>
       <p class="nota" id="qual-semana"></p>
       <section aria-labelledby="titulo-compromisso">
@@ -116,6 +132,10 @@
         <form data-tipo="compromisso" autocomplete="off">
           <input id="novo-compromisso" maxlength="200" required aria-label="Novo compromisso, sem dia" placeholder="Novo compromisso, sem dia">
           <button type="submit" class="botao">Anotar</button>
+          <div class="frase-opcoes">
+            <select id="importancia-compromisso" aria-label="Importância"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option><option value="3">Urgente</option></select>
+            <div class="cores" id="cor-compromisso" role="radiogroup" aria-label="Cor"></div>
+          </div>
         </form>
         <ul id="lista-compromisso"></ul>
       </section>
@@ -124,6 +144,10 @@
         <form data-tipo="meta" autocomplete="off">
           <input id="nova-meta-semana" maxlength="200" required aria-label="Nova meta desta semana" placeholder="Nova meta desta semana">
           <button type="submit" class="botao">Anotar</button>
+          <div class="frase-opcoes">
+            <select id="importancia-meta" aria-label="Importância"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option><option value="3">Urgente</option></select>
+            <div class="cores" id="cor-meta" role="radiogroup" aria-label="Cor"></div>
+          </div>
         </form>
         <ul id="lista-meta"></ul>
       </section>
@@ -146,7 +170,7 @@
         <span class="hora-campo" role="group" aria-label="Hora, opcional">
           <select id="nova-hora-h" aria-label="Hora"></select><span aria-hidden="true">:</span><select id="nova-hora-m" aria-label="Minuto"></select>
         </span>
-        <select id="nova-importancia" aria-label="Importância"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option></select>
+        <select id="nova-importancia" aria-label="Importância"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option><option value="3">Urgente</option></select>
         <select id="nova-meta" aria-label="Meta, opcional" hidden></select>
         <button type="submit" class="botao">Anotar</button>
       </div>
@@ -219,7 +243,7 @@
     <h2 id="escolha-titulo"></h2>
     <div>
       <label for="escolha-importancia">Importância</label>
-      <select id="escolha-importancia"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option></select>
+      <select id="escolha-importancia"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option><option value="3">Urgente</option></select>
     </div>
     <div>
       <span class="rotulo" id="escolha-cor-rotulo">Cor</span>
@@ -265,6 +289,23 @@
     <button type="button" class="botao" id="celular-ligar">Ligar acesso</button>
     <button type="button" class="botao" id="celular-novo" hidden>Novo código</button>
   </div>
+</dialog>
+
+<dialog id="dialogo-frase" aria-labelledby="frase-titulo">
+  <form id="form-frase">
+    <h2 id="frase-titulo"></h2>
+    <div>
+      <label for="frase-importancia">Importância</label>
+      <select id="frase-importancia"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option><option value="3">Urgente</option></select>
+    </div>
+    <span class="rotulo" id="frase-cor-rotulo">Cor</span>
+    <div class="cores" id="frase-cor" role="radiogroup" aria-labelledby="frase-cor-rotulo"></div>
+    <p class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="button" class="botao-leve" data-fechar>Cancelar</button>
+      <button type="submit" class="botao">Salvar</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="confirma" aria-labelledby="confirma-titulo" aria-describedby="confirma-texto">

@@ -369,3 +369,12 @@ input[type="checkbox"].so-leitor { position: absolute; }
 
 .lateral > .nome-app { padding: .9rem 1rem 0 1.2rem; font-weight: 600; }
 @media (max-width: 600px) { .lateral > .nome-app { background: var(--lateral); } }
+
+/* metas do ano: uma coluna só */
+.minha-semana.so-uma { grid-template-columns: minmax(0, 42rem); }
+.abas [data-modo] { white-space: nowrap; }
+.abas { flex-wrap: wrap; }
+.minha-semana form { flex-wrap: wrap; }
+.frase-opcoes { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; flex-basis: 100%; }
+.frase-opcoes .cores { margin: .2rem 0; }
+.minha-semana .colorida { padding-left: .6rem; border-left: 3px solid var(--cor); background: color-mix(in srgb, var(--cor) 9%, var(--fundo)); }
