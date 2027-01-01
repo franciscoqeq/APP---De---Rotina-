@@ -37,7 +37,7 @@ test('caderno antigo ganha a importância sem perder nada', () => {
   b.fechar();
   const cru = new DatabaseSync(arquivo); // volta para o formato anterior
   cru.exec(`ALTER TABLE tarefa DROP COLUMN importancia; ALTER TABLE tarefa DROP COLUMN duracao_min;
-    ALTER TABLE tarefa DROP COLUMN cor; DROP TABLE da_semana; DROP TABLE do_ano; PRAGMA user_version = 1`);
+    ALTER TABLE tarefa DROP COLUMN cor; DROP TABLE da_semana; DROP TABLE do_ano; DROP TABLE topico_do_ano; PRAGMA user_version = 1`);
   cru.close();
   b = abrirBanco(arquivo);
   const [t] = b.dia(HOJE).tarefas;

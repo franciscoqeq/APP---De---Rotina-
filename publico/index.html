@@ -117,12 +117,14 @@
           <input id="nova-meta-ano" maxlength="200" required aria-label="Nova meta do ano" placeholder="Nova meta do ano">
           <button type="submit" class="botao">Anotar</button>
           <div class="frase-opcoes">
+            <select id="topico-ano" aria-label="Tópico" hidden></select>
             <select id="importancia-ano" aria-label="Importância"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option><option value="3">Urgente</option></select>
             <div class="cores" id="cor-ano" role="radiogroup" aria-label="Cor"></div>
           </div>
         </form>
-        <ul id="lista-ano"></ul>
-        <p class="nota" id="sem-ano" hidden>Nenhuma meta neste ano ainda. As setas lá em cima passam de um ano para o outro.</p>
+        <button type="button" class="botao-leve" id="novo-topico">+ Novo tópico</button>
+        <div id="lista-ano"></div>
+        <p class="nota" id="sem-ano" hidden>Nenhuma meta neste ano ainda. Anote a primeira, ou crie um tópico, como Estudo ou Saúde. As setas lá em cima passam de um ano para o outro.</p>
       </section>
     </div>
     <div class="minha-semana" id="minha-semana" hidden>
@@ -294,6 +296,10 @@
 <dialog id="dialogo-frase" aria-labelledby="frase-titulo">
   <form id="form-frase">
     <h2 id="frase-titulo"></h2>
+    <div id="frase-topico-campo">
+      <label for="frase-topico">Tópico</label>
+      <select id="frase-topico"></select>
+    </div>
     <div>
       <label for="frase-importancia">Importância</label>
       <select id="frase-importancia"><option value="0">Normal</option><option value="1">Importante</option><option value="2">Muito importante</option><option value="3">Urgente</option></select>
@@ -304,6 +310,19 @@
     <div class="acoes">
       <button type="button" class="botao-leve" data-fechar>Cancelar</button>
       <button type="submit" class="botao">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialogo-topico" aria-labelledby="topico-titulo">
+  <form id="form-topico" autocomplete="off">
+    <h2 id="topico-titulo"></h2>
+    <label for="topico-nome">Nome</label>
+    <input id="topico-nome" maxlength="80" required placeholder="Estudo, saúde, dinheiro...">
+    <p class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="button" class="botao-leve" data-fechar>Cancelar</button>
+      <button type="submit" class="botao" id="topico-gravar"></button>
     </div>
   </form>
 </dialog>

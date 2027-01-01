@@ -378,3 +378,12 @@ input[type="checkbox"].so-leitor { position: absolute; }
 .frase-opcoes { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; flex-basis: 100%; }
 .frase-opcoes .cores { margin: .2rem 0; }
 .minha-semana .colorida { padding-left: .6rem; border-left: 3px solid var(--cor); background: color-mix(in srgb, var(--cor) 9%, var(--fundo)); }
+
+/* tópicos das metas do ano */
+#novo-topico { margin-bottom: .75rem; }
+.minha-semana .topico { margin-top: 1.25rem; }
+.cabeca-topico { display: flex; align-items: center; gap: .6rem; padding-bottom: .3rem; border-bottom: 1px solid var(--linha); }
+.cabeca-topico h3 { font-size: 1.05rem; overflow-wrap: anywhere; }
+.acoes-topico { display: flex; flex-shrink: 0; margin-left: auto; }
+.topico-vazio { padding: .5rem 0; }
+.frase-opcoes select { max-width: 12rem; }

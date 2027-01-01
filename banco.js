@@ -1,4 +1,4 @@
-// Banco do Rootine IA. Cinco tabelas: rotina, tarefa, meta, da_semana e do_ano.
+// Banco do Rootine IA. Seis tabelas: rotina, tarefa, meta, da_semana, do_ano e topico_do_ano.
 // O que foi marcado fica na própria tarefa (situacao e feita_em).
 // Nenhum dia é gravado: a data só existe na tarefa que alguém escreveu.
 'use strict';
@@ -187,6 +187,18 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
       db.exec('PRAGMA user_version = 4');
     });
   }
+  // versão 5 = tópicos das metas do ano
+  if (versao() === 4) {
+    emTransacao(() => {
+      db.exec(`CREATE TABLE topico_do_ano (
+        id   INTEGER PRIMARY KEY AUTOINCREMENT,
+        ano  INTEGER NOT NULL CHECK (ano BETWEEN 1 AND 9999),
+        nome TEXT NOT NULL CHECK (length(trim(nome)) > 0)
+      )`);
+      db.exec('ALTER TABLE do_ano ADD COLUMN topico_id INTEGER REFERENCES topico_do_ano (id)');
+      db.exec('PRAGMA user_version = 5');
+    });
+  }
 
   const buscar = (id) => {
     const t = db.prepare('SELECT * FROM tarefa WHERE id = ?').get(id);
@@ -236,6 +248,26 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
     if (!i) throw new ErroDeUso('Essa meta não existe mais.');
     return i;
   };
+  const buscarTopico = (id) => {
+    const t = db.prepare('SELECT * FROM topico_do_ano WHERE id = ?').get(id);
+    if (!t) throw new ErroDeUso('Esse tópico não existe mais.');
+    return t;
+  };
+  function validarTopico(id, ano) {
+    if (id === undefined || id === null || id === '') return null;
+    const t = buscarTopico(Number.isInteger(Number(id)) ? Number(id) : 0);
+    if (t.ano !== ano) throw new ErroDeUso('Esse tópico é de outro ano.');
+    return t.id;
+  }
+  function validarNomeDoTopico(nome, ano, menos = 0) {
+    const limpo = typeof nome === 'string' ? nome.trim() : '';
+    if (!limpo) throw new ErroDeUso('Escreva o nome do tópico.');
+    if (limpo.length > 80) throw new ErroDeUso('O nome do tópico passou de 80 letras.');
+    const iguais = db.prepare('SELECT nome FROM topico_do_ano WHERE ano = ? AND id <> ?').all(ano, menos)
+      .some((t) => t.nome.toLowerCase() === limpo.toLowerCase());
+    if (iguais) throw new ErroDeUso(`Já existe um tópico “${limpo}” em ${ano}.`);
+    return limpo;
+  }
   const buscarDaSemana = (id) => {
     const i = db.prepare('SELECT * FROM da_semana WHERE id = ?').get(id);
     if (!i) throw new ErroDeUso('Esse item não existe mais.');
@@ -261,7 +293,8 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
     guardarCopia(pasta, manter = 30) {
       const temAlgo = db.prepare(`SELECT EXISTS (SELECT 1 FROM tarefa) OR EXISTS (SELECT 1 FROM rotina)
                                   OR EXISTS (SELECT 1 FROM meta) OR EXISTS (SELECT 1 FROM da_semana)
-                                  OR EXISTS (SELECT 1 FROM do_ano) AS v`).get().v;
+                                  OR EXISTS (SELECT 1 FROM do_ano)
+                                  OR EXISTS (SELECT 1 FROM topico_do_ano) AS v`).get().v;
       if (!temAlgo) return null;
       fs.mkdirSync(pasta, { recursive: true });
       const destino = path.join(pasta, `rotina-${dataLocal(agora())}.db`);
@@ -411,11 +444,35 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
     // Metas do ano: só o texto, o ano e o check.
     doAno(ano) {
       const n = validarAno(ano);
-      return { ano: n, itens: db.prepare('SELECT id, texto, feita_em, importancia, cor FROM do_ano WHERE ano = ? ORDER BY id').all(n) };
+      return {
+        ano: n,
+        topicos: db.prepare('SELECT id, nome FROM topico_do_ano WHERE ano = ? ORDER BY id').all(n),
+        itens: db.prepare(
+          'SELECT id, texto, feita_em, importancia, cor, topico_id FROM do_ano WHERE ano = ? ORDER BY id').all(n),
+      };
     },
-    criarDoAno({ ano, texto, importancia, cor }) {
-      const r = db.prepare('INSERT INTO do_ano (ano, texto, importancia, cor) VALUES (?, ?, ?, ?)')
-        .run(validarAno(ano), validarTexto(texto, 'meta'), validarImportancia(importancia), validarCor(cor));
+    criarTopico({ ano, nome }) {
+      const n = validarAno(ano);
+      const r = db.prepare('INSERT INTO topico_do_ano (ano, nome) VALUES (?, ?)').run(n, validarNomeDoTopico(nome, n));
+      return buscarTopico(Number(r.lastInsertRowid));
+    },
+    renomearTopico(id, nome) {
+      const { ano } = buscarTopico(id);
+      db.prepare('UPDATE topico_do_ano SET nome = ? WHERE id = ?').run(validarNomeDoTopico(nome, ano, id), id);
+      return buscarTopico(id);
+    },
+    // Apagar o tópico nunca apaga as metas: elas ficam sem tópico.
+    apagarTopico(id) {
+      buscarTopico(id);
+      emTransacao(() => {
+        db.prepare('UPDATE do_ano SET topico_id = NULL WHERE topico_id = ?').run(id);
+        db.prepare('DELETE FROM topico_do_ano WHERE id = ?').run(id);
+      });
+    },
+    criarDoAno({ ano, texto, importancia, cor, topico_id }) {
+      const r = db.prepare('INSERT INTO do_ano (ano, texto, importancia, cor, topico_id) VALUES (?, ?, ?, ?, ?)')
+        .run(validarAno(ano), validarTexto(texto, 'meta'), validarImportancia(importancia), validarCor(cor),
+          validarTopico(topico_id, validarAno(ano)));
       return buscarDoAno(Number(r.lastInsertRowid));
     },
     marcarDoAno(id, feita) {
@@ -428,10 +485,10 @@ function abrirBanco(arquivo, agora = () => new Date(), { amostra = false } = {})
       }
       return buscarDoAno(id);
     },
-    detalharDoAno(id, { importancia, cor }) {
-      buscarDoAno(id);
-      db.prepare('UPDATE do_ano SET importancia = ?, cor = ? WHERE id = ?')
-        .run(validarImportancia(importancia), validarCor(cor), id);
+    detalharDoAno(id, { importancia, cor, topico_id }) {
+      const { ano } = buscarDoAno(id);
+      db.prepare('UPDATE do_ano SET importancia = ?, cor = ?, topico_id = ? WHERE id = ?')
+        .run(validarImportancia(importancia), validarCor(cor), validarTopico(topico_id, ano), id);
       return buscarDoAno(id);
     },
     apagarDoAno(id) {

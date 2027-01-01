@@ -74,7 +74,7 @@ test('consultar dias não grava nada', () => {
   assert.equal(b.db.prepare('SELECT count(*) n FROM tarefa').get().n, 2);
   const tabelas = b.db.prepare(
     "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
-  assert.deepEqual(tabelas.map((t) => t.name), ['da_semana', 'do_ano', 'meta', 'rotina', 'tarefa']);
+  assert.deepEqual(tabelas.map((t) => t.name), ['da_semana', 'do_ano', 'meta', 'rotina', 'tarefa', 'topico_do_ano']);
 });
 
 test('recusa data, hora e texto inválidos', () => {

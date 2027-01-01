@@ -9,7 +9,7 @@ O visual é inspirado no Notion Calendar. O projeto não tem ligação com o Not
 - **Calendário:** semana, 3 dias ou um dia, com as horas. Clique em um horário para anotar e puxe a borda do bloco para mudar a duração.
 - **Lista:** as tarefas da semana em tabela, com busca, filtros e ordem por importância.
 - **Minha semana:** compromissos e metas da semana, sem dia marcado.
-- **Metas do ano:** uma lista para cada ano, com check e conta.
+- **Metas do ano:** uma lista para cada ano, separada por tópicos, com check e conta.
 - **Check:** risca a frase, guarda a hora em que foi feita e atualiza a conta ("3 de 8"). Dá para desfazer.
 - **Rotinas:** o que se repete em certos dias. Um botão gera as tarefas de hoje, sem duplicar.
 - **Metas:** ligue tarefas a uma meta e veja quantas foram feitas. Só você conclui a meta.

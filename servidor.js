@@ -124,6 +124,13 @@ function criarServidor(banco, { celular = null, rede = null, endereco = null } =
       }
       if (daSemana && req.method === 'DELETE') { banco.apagarDaSemana(Number(daSemana[1])); return responder(200, {}); }
 
+      if (rota === 'POST /api/topicos') return responder(201, banco.criarTopico(await lerCorpo(req)));
+      const topico = /^\/api\/topicos\/(\d+)$/.exec(url.pathname);
+      if (topico && req.method === 'PUT') {
+        return responder(200, banco.renomearTopico(Number(topico[1]), (await lerCorpo(req)).nome));
+      }
+      if (topico && req.method === 'DELETE') { banco.apagarTopico(Number(topico[1])); return responder(200, {}); }
+
       const frase = /^\/api\/(semana|ano)\/(\d+)\/detalhes$/.exec(url.pathname);
       if (frase && req.method === 'PUT') {
         const corpo = await lerCorpo(req);
